@@ -1,0 +1,53 @@
+version: "3.9"
+
+networks:
+  internal-pod:
+    internal: true
+  external-pod:
+    internal: false
+
+volumes:
+  dolibarr-custom:
+  dolibarr-docs:
+  mysql-data:
+  dolibarr-html:
+
+services:
+  dolibarr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dolibarr-custom:latest
+    container_name: dolibarr
+    environment:
+      DOLI_DB_HOST: "mysql"
+      DOLI_DB_HOST_PORT: "3306"
+      DOLI_DB_USER: "dolibarr"
+      DOLI_DB_PASSWORD: "mysupersecretpasswordfordatabase"
+      DOLI_DB_NAME: "dolibarr"
+      DOLI_ADMIN_LOGIN: "admin"
+      DOLI_ADMIN_PASSWORD: "welcome1224"
+      DOLI_URL_ROOT: ${DOLI_URL_ROOT}
+    ports:
+      - "9002:80"
+    volumes:
+      - dolibarr-docs:/var/www/documents
+      - dolibarr-custom:/var/www/html/custom
+    networks:
+      - internal-pod
+      - external-pod
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:latest
+    container_name: mysql
+    environment:
+      MYSQL_DATABASE: "dolibarr"
+      MYSQL_USER: "dolibarr"
+      MYSQL_PASSWORD: "mysupersecretpasswordfordatabase"
+      MYSQL_ROOT_PASSWORD: "mysupersupersecretpasswordforrootuser"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - internal-pod
